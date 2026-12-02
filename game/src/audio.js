@@ -109,3 +109,23 @@ export function playGameOver() {
   tone(311, 311, 0.25, 'triangle', 0.6, 0.25);
   tone(233, 233, 0.5, 'triangle', 0.6, 0.5);
 }
+
+/** The boss warning: a two-tone alarm, twice. */
+export function playBossWarning() {
+  for (let i = 0; i < 2; i += 1) {
+    tone(520, 520, 0.16, 'square', 0.5, i * 0.4);
+    tone(392, 392, 0.16, 'square', 0.5, i * 0.4 + 0.18);
+  }
+  noise(0.5, 0.4, 800, 0);
+}
+
+/** A near miss: one quick high blip, for a graze that paid. */
+export function playNearMiss() {
+  tone(1320, 1760, 0.08, 'sine', 0.5);
+}
+
+/** A kill's chime climbs a semitone ladder with the combo, so a hot streak sounds hot. */
+export function playComboKill(combo) {
+  const base = 440 * Math.pow(2, Math.min(combo - 1, 16) / 12);
+  tone(base, base * 1.5, 0.12, 'triangle', 0.55);
+}

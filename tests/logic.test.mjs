@@ -6,7 +6,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STEP } from '../game/src/config.js';
 import { createRandom } from '../game/src/random.js';
-import { EVENT_HIT, EVENT_KILL, EVENT_OVER, EVENT_POWERUP, EVENT_WAVE_CLEAR, EVENT_WAVE_START, createWorld } from '../game/src/world.js';
+import { KIND_BOSS, KIND_SNIPER, KIND_SWARMER } from '../game/src/config.js';
+import { EVENT_BOSS, EVENT_BOSS_DEAD, EVENT_HIT, EVENT_KILL, EVENT_NEAR_MISS, EVENT_OVER, EVENT_POWERUP, EVENT_WAVE_CLEAR, EVENT_WAVE_START, createWorld } from '../game/src/world.js';
 
 const IDLE = { mx: 0, my: 0, aimX: 640, aimY: 200, firing: false };
 
@@ -297,4 +298,132 @@ test('the title backdrop is harmless: ships drift, nothing scores, nobody dies',
   assert.equal(s.lives, 3);
   assert.equal(s.gameOver, false);
   assert.ok(aliveEnemies(s) > 0, 'ships drift behind the title');
+});
+
+test('wave 5 starts with a boss warning, then the Void Lord drops in', () => {
+  const world = freshWorld();
+  world.reset();
+  const s = world.state;
+  let events = world.startWave(5);
+  assert.equal(s.wave, 5);
+  assert.equal(s.waveState, 'warning');
+  assert.equal(s.banner, '!! WARNING !!');
+  assert.ok(events & EVENT_BOSS, 'starting a boss wave raises the boss event');
+  assert.ok(s.boss !== null && s.boss.active, 'the boss is on the field');
+  assert.equal(s.boss.kind, KIND_BOSS);
+  assert.ok(s.boss.hp >= 30, `boss hp scales, got ${s.boss.hp}`);
+  // The warning runs out and the escort starts spawning; the boss stays.
+  for (let i = 0; i < 60 * 3; i += 1) world.step(STEP, IDLE, false);
+  assert.equal(s.waveState, 'spawning');
+  assert.ok(s.boss !== null && s.boss.active, 'the boss is still there after the warning');
+  assert.ok(s.boss.y > 0, 'the boss dropped into the field');
+});
+
+test('killing the boss pays big, shakes the screen and drops a power-up', () => {
+  const world = freshWorld();
+  world.reset();
+  const s = world.state;
+  world.startWave(5);
+  const boss = s.boss;
+  boss.hp = 1;
+  boss.x = s.player.x + 120;
+  boss.y = s.player.y;
+  boss.vx = 0; boss.vy = 0;
+  const before = s.score;
+  let events = 0;
+  for (let i = 0; i < 60; i += 1) {
+    events |= world.step(STEP, { mx: 0, my: 0, aimX: boss.x, aimY: boss.y, firing: true }, false);
+    if (events & EVENT_BOSS_DEAD) break;
+  }
+  assert.ok(events & EVENT_BOSS_DEAD, 'the boss died');
+  assert.ok(s.score - before >= 1500, `boss pays at least 1500, got ${s.score - before}`);
+  assert.ok(s.shake > 0, 'the boss kill shakes the screen');
+  assert.equal(s.boss, null, 'no boss left');
+  assert.ok(s.powerups.some((p) => p.active), 'the boss dropped a power-up');
+});
+
+test('an orb grazing the ship pays a near-miss bonus without a hit', () => {
+  const world = freshWorld();
+  world.reset();
+  const s = world.state;
+  const o = s.orbs.find((item) => !item.active);
+  o.active = true;
+  o.x = s.player.x + 60;
+  o.y = s.player.y;
+  o.vx = 0; o.vy = -220;
+  o.life = 4;
+  const before = s.score;
+  const events = world.step(STEP, IDLE, false);
+  assert.ok(events & EVENT_NEAR_MISS, 'the graze raises a near-miss event');
+  assert.equal(s.score, before + 25, 'near miss pays +25');
+  assert.equal(s.nearMisses, 1);
+  assert.equal(s.lives, 3, 'no life lost to a graze');
+});
+
+test('wave 4 queues snipers and wave 2 queues swarmers', () => {
+  const world = freshWorld();
+  world.reset();
+  const s = world.state;
+  world.startWave(2);
+  assert.ok(s.spawnQueue.includes(KIND_SWARMER), 'wave 2 queues swarmers');
+  world.startWave(4);
+  assert.ok(s.spawnQueue.includes(KIND_SNIPER), 'wave 4 queues snipers');
+  assert.ok(s.spawnQueue.includes(KIND_SWARMER), 'wave 4 still queues swarmers');
+});
+
+test('a hit resets the combo, shakes the screen and flashes red', () => {
+  const world = freshWorld();
+  world.reset();
+  const s = world.state;
+  s.combo = 6;
+  s.maxCombo = 6;
+  s.multiplier = 2.5;
+  const e = s.enemies.find((item) => !item.active);
+  e.active = true;
+  e.kind = 0;
+  e.hp = 1;
+  e.radius = 20;
+  e.x = s.player.x;
+  e.y = s.player.y;
+  e.vx = 0; e.vy = 0;
+  const events = world.step(STEP, IDLE, false);
+  assert.ok(events & EVENT_HIT, 'the hit landed');
+  assert.equal(s.combo, 0, 'combo resets on a hit');
+  assert.equal(s.multiplier, 1);
+  assert.equal(s.maxCombo, 6, 'max combo is kept for the game-over stats');
+  assert.ok(s.shake > 0, 'the hit shakes the screen');
+  assert.ok(s.flash > 0, 'the hit flashes red');
+});
+
+test('shots and hits are counted, so accuracy is real', () => {
+  const world = freshWorld();
+  world.reset();
+  const s = world.state;
+  const e = s.enemies.find((item) => !item.active);
+  e.active = true;
+  e.kind = 0;
+  e.hp = 99;
+  e.radius = 20;
+  e.x = s.player.x + 120;
+  e.y = s.player.y;
+  e.vx = 0; e.vy = 0;
+  for (let i = 0; i < 60; i += 1) {
+    world.step(STEP, { mx: 0, my: 0, aimX: e.x, aimY: e.y, firing: true }, false);
+    if (s.shotsHit > 0) break;
+  }
+  assert.ok(s.shotsFired > 0, 'shots fired are counted');
+  assert.ok(s.shotsHit > 0, 'shots that land are counted');
+  assert.ok(s.shotsHit <= s.shotsFired, 'hits never exceed shots');
+});
+
+test('stageBossWarning stages a wave-5 warning with banner, boss and combo lit', () => {
+  const world = freshWorld();
+  world.stageBossWarning();
+  const s = world.state;
+  assert.equal(s.wave, 5);
+  assert.equal(s.waveState, 'warning');
+  assert.equal(s.banner, '!! WARNING !!');
+  assert.ok(s.boss !== null && s.boss.active, 'the boss is staged');
+  assert.ok(s.combo >= 2, 'the combo is lit for the screenshot');
+  assert.ok(aliveEnemies(s) >= 4, 'escort ships are on the field');
 });

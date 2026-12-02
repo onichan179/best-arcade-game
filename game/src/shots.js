@@ -124,25 +124,31 @@ export function stageShot(name, world) {
     return { screen: SCREEN_TITLE, best: 0 };
   }
   if (name === 'play') {
-    // Play on until the field is busy — wave 2 or later, five ships up, combo lit —
+    // Play on until the field is busy — wave 2 or later, six ships up, combo lit —
     // or the cap hits, so the frame shows a real fight, not an empty sky.
     for (let i = 0; i < PLAY_LIMIT_SECONDS / STEP; i += 1) {
       if (world.step(STEP, autopilot(world.state, true), false) & EVENT_OVER) break;
       const s = world.state;
-      if (s.wave >= 2 && aliveEnemies(s) >= 5 && s.combo >= 2) break;
+      if (s.wave >= 2 && aliveEnemies(s) >= 6 && s.combo >= 3) break;
     }
     const over = world.state.lives === 0;
     return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
   }
   if (name === 'wave') {
-    // Play on until wave 3 is thick with ships and the combo is lit, or the cap hits.
+    // Play on until the wave-5 boss warning sounds, and freeze the frame there:
+    // the WARNING banner, the Void Lord dropping in and the boss health bar.
+    // If the pilot dies on the way, stage the warning directly from the real rules.
     for (let i = 0; i < WAVE_LIMIT_SECONDS / STEP; i += 1) {
       if (world.step(STEP, autopilot(world.state, true), false) & EVENT_OVER) break;
       const s = world.state;
-      if (s.wave >= 3 && aliveEnemies(s) >= 7 && s.combo >= 2) break;
+      if (s.wave >= 5 && s.waveState === 'warning') {
+        // Let the boss drop most of the way in while the banner is still up.
+        for (let j = 0; j < 42; j += 1) world.step(STEP, autopilot(world.state, true), false);
+        return { screen: SCREEN_PLAY, best: world.state.score };
+      }
     }
-    const over = world.state.lives === 0;
-    return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
+    world.stageBossWarning();
+    return { screen: SCREEN_PLAY, best: world.state.score };
   }
   // end: fight a while, then stand still and let the void finish the run.
   for (let i = 0; i < END_LIMIT_SECONDS / STEP; i += 1) {

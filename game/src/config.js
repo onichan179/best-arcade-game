@@ -28,6 +28,9 @@ export const KIND_DART = 1;
 export const KIND_WEAVER = 2;
 export const KIND_SPLITTER = 3;
 export const KIND_MINI = 4;
+export const KIND_SNIPER = 5;
+export const KIND_SWARMER = 6;
+export const KIND_BOSS = 7;
 
 export const ENEMY = {
   [KIND_DRIFTER]: { radius: 20, hp: 1, speed: 85, score: 100, color: '#ff5d73' },
@@ -35,7 +38,24 @@ export const ENEMY = {
   [KIND_WEAVER]: { radius: 17, hp: 2, speed: 120, score: 200, color: '#c86bff' },
   [KIND_SPLITTER]: { radius: 28, hp: 3, speed: 65, score: 250, color: '#4de3ff' },
   [KIND_MINI]: { radius: 11, hp: 1, speed: 190, score: 50, color: '#4de3ff' },
+  [KIND_SNIPER]: { radius: 16, hp: 2, speed: 95, score: 250, color: '#ff7ad9' },
+  [KIND_SWARMER]: { radius: 10, hp: 1, speed: 230, score: 75, color: '#ffe45e' },
+  [KIND_BOSS]: { radius: 58, hp: 30, speed: 55, score: 1500, color: '#ff2d55' },
 };
+
+/** A boss wave every 5 waves: a big ship with a health bar and bullet patterns. */
+export const BOSS = {
+  everyWave: 5,
+  hpPerWave: 2,
+  warningSeconds: 2.4,
+  spreadCount: 5,
+  spreadInterval: 2.2,
+  aimedInterval: 1.4,
+  name: 'VOID LORD',
+};
+
+/** Near-miss: an enemy orb that whistles past the ship pays for the risk. */
+export const NEAR_MISS = { radius: 78, bonus: 25 };
 
 /** Wave N fields 6 + 3N ships; kinds unlock as the waves climb. */
 export const WAVE = {

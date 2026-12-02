@@ -7,10 +7,10 @@
 // screenshot.
 import { BEST_KEY, FIELD, STEP } from './config.js';
 import { createRandom } from './random.js';
-import { EVENT_HIT, EVENT_KILL, EVENT_OVER, EVENT_POWERUP, EVENT_SHOT, EVENT_WAVE_CLEAR, EVENT_WAVE_START, createWorld } from './world.js';
+import { EVENT_BOSS, EVENT_BOSS_DEAD, EVENT_HIT, EVENT_KILL, EVENT_NEAR_MISS, EVENT_OVER, EVENT_POWERUP, EVENT_SHOT, EVENT_WAVE_CLEAR, EVENT_WAVE_START, createWorld } from './world.js';
 import { ACTION_CONFIRM, ACTION_PAUSE, ACTION_RESTART, createInput } from './input.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
-import { ensureAudio, playExplosion, playGameOver, playHit, playPowerup, playShoot, playWaveStart } from './audio.js';
+import { ensureAudio, playBossWarning, playComboKill, playExplosion, playGameOver, playHit, playNearMiss, playPowerup, playShoot, playWaveStart } from './audio.js';
 import { stageShot } from './shots.js';
 
 /** The longest frame the loop catches up on; a longer stall (a hidden tab) is dropped, not replayed. */
@@ -122,7 +122,12 @@ function runGame() {
       shotStep += 1;
       playShoot(shotStep);
     }
-    if (events & EVENT_KILL) playExplosion(false);
+    if (events & EVENT_BOSS) playBossWarning();
+    if (events & EVENT_NEAR_MISS) playNearMiss();
+    if (events & EVENT_KILL) {
+      playExplosion(Boolean(events & EVENT_BOSS_DEAD));
+      playComboKill(world.state.combo);
+    }
     if (events & EVENT_HIT) playHit();
     if (events & EVENT_POWERUP) playPowerup();
     if (events & EVENT_WAVE_START) playWaveStart();
