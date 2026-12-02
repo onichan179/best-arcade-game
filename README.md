@@ -1,8 +1,13 @@
+[![make.fun](https://make.fun/badge/best-arcade-game-20261201-2000.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000)
+[![rank](https://make.fun/badge/best-arcade-game-20261201-2000/onichan179/best-arcade-game/rank.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000)
+[![reward](https://make.fun/badge/best-arcade-game-20261201-2000/onichan179/best-arcade-game/reward.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000)
+
 # VOID RUSH — a neon arcade shooter
 
 Blast the void ships, chain kills into a combo, and survive wave after wave. An
-original arcade game built for make.fun's **best-arcade-game-20261201-2000** bounty:
-plain static files, no library, no network request, desktop keyboard + mouse.
+original arcade game built for make.fun's
+[Make the best arcade game](https://make.fun/bounty/best-arcade-game-20261201-2000)
+bounty: plain static files, no library, no network request, desktop keyboard + mouse.
 
 ## How to play
 
